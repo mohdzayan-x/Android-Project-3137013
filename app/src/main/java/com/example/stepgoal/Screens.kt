@@ -3,6 +3,7 @@ package com.example.stepgoal
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,6 +14,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.stepgoal.ui.theme.DarkBackground
+import com.example.stepgoal.ui.theme.TextPrimary
+import com.example.stepgoal.ui.theme.TextSecondary
 
 // prefs helper so we don't keep writing the same key everywhere
 object StepPrefs {
@@ -65,14 +69,15 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(DarkBackground)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Home", fontSize = 28.sp)
+        Text("Home", fontSize = 28.sp, color = TextPrimary)
         Spacer(Modifier.height(16.dp))
 
-        Text("Steps today: $steps / $goal", fontSize = 20.sp)
+        Text("Steps today: $steps / $goal", fontSize = 20.sp, color = TextPrimary)
 
         Spacer(Modifier.height(12.dp))
         LinearProgressIndicator(
@@ -112,11 +117,12 @@ fun GoalsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(DarkBackground)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Set Daily Goal", fontSize = 28.sp)
+        Text("Set Daily Goal", fontSize = 28.sp, color = TextPrimary)
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
@@ -158,15 +164,16 @@ fun HistoryScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(DarkBackground)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("History", fontSize = 28.sp)
+        Text("History", fontSize = 28.sp, color = TextPrimary)
         Spacer(Modifier.height(16.dp))
-        Text("Mon: 8,200 steps", fontSize = 18.sp)
-        Text("Tue: 9,500 steps", fontSize = 18.sp)
-        Text("Wed: 6,100 steps", fontSize = 18.sp)
+        Text("Mon: 8,200 steps", fontSize = 18.sp, color = TextSecondary)
+        Text("Tue: 9,500 steps", fontSize = 18.sp, color = TextSecondary)
+        Text("Wed: 6,100 steps", fontSize = 18.sp, color = TextSecondary)
         Spacer(Modifier.height(32.dp))
         Button(onClick = onBack) { Text("Back to Home") }
     }
