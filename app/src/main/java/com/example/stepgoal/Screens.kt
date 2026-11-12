@@ -5,6 +5,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.stepgoal.ui.theme.DarkBackground
+import com.example.stepgoal.ui.theme.DarkSurface
 import com.example.stepgoal.ui.theme.TextPrimary
 import com.example.stepgoal.ui.theme.TextSecondary
 
@@ -55,12 +60,59 @@ class StepViewModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
+// main screen with bottom nav
 @Composable
-fun HomeScreen(
-    viewModel: StepViewModel = viewModel(),
-    onGoToGoals: () -> Unit,
-    onGoToHistory: () -> Unit
-) {
+fun MainScreen() {
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = DarkSurface) {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                    label = { Text("Home") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = { Icon(Icons.Default.BarChart, contentDescription = "Stats") },
+                    label = { Text("Stats") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+                    label = { Text("Profile") }
+                )
+            }
+        }
+    ) { padding ->
+        Box(modifier = Modifier.padding(padding)) {
+            when (selectedTab) {
+                0 -> HomeScreen()
+                1 -> PlaceholderScreen("Stats")
+                2 -> PlaceholderScreen("Profile")
+            }
+        }
+    }
+}
+
+@Composable
+fun PlaceholderScreen(title: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DarkBackground),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(title, fontSize = 24.sp, color = TextPrimary)
+    }
+}
+
+@Composable
+fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     val context = LocalContext.current
     val steps = viewModel.stepsToday
     val goal = viewModel.dailyGoal
@@ -87,9 +139,9 @@ fun HomeScreen(
 
         Spacer(Modifier.height(32.dp))
 
-        Button(onClick = onGoToGoals) { Text("Set Goal") }
+        Button(onClick = { /* goals later */ }) { Text("Set Goal") }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onGoToHistory) { Text("View History") }
+        Button(onClick = { /* history later */ }) { Text("View History") }
 
         Spacer(Modifier.height(24.dp))
 
