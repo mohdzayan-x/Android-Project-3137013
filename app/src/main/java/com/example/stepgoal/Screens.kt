@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
@@ -113,48 +114,55 @@ fun PlaceholderScreen(title: String) {
 
 @Composable
 fun HomeScreen(viewModel: StepViewModel = viewModel()) {
-    val context = LocalContext.current
     val steps = viewModel.stepsToday
     val goal = viewModel.dailyGoal
-    val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Home", fontSize = 28.sp, color = TextPrimary)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(24.dp))
 
-        Text("Steps today: $steps / $goal", fontSize = 20.sp, color = TextPrimary)
-
-        Spacer(Modifier.height(12.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth(0.75f)
-        )
+        // steps area (will turn into circle next)
+        Text("Steps today", color = TextSecondary)
+        Text("$steps / $goal", fontSize = 32.sp, color = TextPrimary)
 
         Spacer(Modifier.height(32.dp))
 
-        Button(onClick = { /* goals later */ }) { Text("Set Goal") }
-        Spacer(Modifier.height(12.dp))
-        Button(onClick = { /* history later */ }) { Text("View History") }
-
-        Spacer(Modifier.height(24.dp))
-
-        Button(onClick = {
-            val message = "I've walked $steps steps today! (Goal: $goal)"
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, message)
-            }
-            context.startActivity(Intent.createChooser(shareIntent, "Share via"))
-        }) {
-            Text("Share Progress")
+        // stats row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            StatItem("Streak", "3")
+            StatItem("kcal", "293")
+            StatItem("km", "1.6")
+            StatItem("min", "28")
         }
+
+        Spacer(Modifier.height(32.dp))
+
+        // graph placeholder
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .background(DarkSurface, RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Weekly graph", color = TextSecondary)
+        }
+    }
+}
+
+@Composable
+fun StatItem(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontSize = 18.sp, color = TextPrimary)
+        Text(label, fontSize = 12.sp, color = TextSecondary)
     }
 }
 
