@@ -15,10 +15,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.stepgoal.ui.theme.CyanAccent
 import com.example.stepgoal.ui.theme.DarkBackground
 import com.example.stepgoal.ui.theme.DarkSurface
 import com.example.stepgoal.ui.theme.TextPrimary
@@ -116,6 +118,7 @@ fun PlaceholderScreen(title: String) {
 fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     val steps = viewModel.stepsToday
     val goal = viewModel.dailyGoal
+    val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
 
     Column(
         modifier = Modifier
@@ -126,13 +129,38 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     ) {
         Spacer(Modifier.height(24.dp))
 
-        // steps area (will turn into circle next)
-        Text("Steps today", color = TextSecondary)
-        Text("$steps / $goal", fontSize = 32.sp, color = TextPrimary)
+        // big circular progress for today's steps
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(220.dp)
+        ) {
+            CircularProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxSize(),
+                color = CyanAccent,
+                strokeWidth = 14.dp,
+                trackColor = DarkSurface
+            )
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Today", color = TextSecondary, fontSize = 14.sp)
+                Text(
+                    text = "$steps",
+                    fontSize = 40.sp,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "of $goal steps",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+            }
+        }
 
         Spacer(Modifier.height(32.dp))
 
-        // stats row
+        // stats row (still placeholder numbers for now)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
