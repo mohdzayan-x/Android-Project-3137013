@@ -36,6 +36,7 @@ import com.example.stepgoal.ui.theme.DarkBackground
 import com.example.stepgoal.ui.theme.DarkSurface
 import com.example.stepgoal.ui.theme.TextPrimary
 import com.example.stepgoal.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
 
 // prefs helper so we don't keep writing the same key everywhere
 object StepPrefs {
@@ -161,6 +162,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showMenu by remember { mutableStateOf(false) }
     var showWeightDialog by remember { mutableStateOf(false) }
+    var showWorkout by remember { mutableStateOf(false) }
 
     // permission launcher
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -232,7 +234,10 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                     text = {
                         Column {
                             Button(
-                                onClick = { showMenu = false },
+                                onClick = {
+                                    showMenu = false
+                                    showWorkout = true
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Start Workout") }
 
@@ -272,8 +277,48 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                     }
                 )
             }
+
+            if (showWorkout) {
+                WorkoutTimer(onClose = { showWorkout = false })
+            }
         }
     }
+}
+
+@Composable
+fun WorkoutTimer(onClose: () -> Unit) {
+    var seconds by remember { mutableIntStateOf(0) }
+    var running by remember { mutableStateOf(true) }
+
+    LaunchedEffect(running) {
+        while (running) {
+            delay(1000)
+            seconds++
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Workout", color = TextPrimary) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "%02d:%02d".format(seconds / 60, seconds % 60),
+                    fontSize = 48.sp,
+                    color = CyanAccent,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { running = !running }) {
+                    Text(if (running) "Pause" else "Resume")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text("Finish") }
+        },
+        containerColor = DarkSurface
+    )
 }
 
 @Composable
