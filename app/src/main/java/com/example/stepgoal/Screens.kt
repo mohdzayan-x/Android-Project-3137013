@@ -44,6 +44,7 @@ object StepPrefs {
     private const val KEY_GOAL = "daily_goal"
     private const val KEY_WEIGHT = "current_weight"
     private const val KEY_BASELINE = "step_baseline"
+    private const val KEY_EXTRA_CAL = "extra_calories"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -80,6 +81,18 @@ object StepPrefs {
             .putInt(KEY_BASELINE, baseline)
             .apply()
     }
+
+    fun getExtraCalories(context: Context): Int {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_EXTRA_CAL, 0)
+    }
+
+    fun setExtraCalories(context: Context, cal: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_EXTRA_CAL, cal)
+            .apply()
+    }
 }
 
 // viewmodel so the goal and steps stay in one place
@@ -98,6 +111,9 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     var currentWeight by mutableStateOf(
         StepPrefs.getWeight(appContext).takeIf { it > 0f }
     )
+        private set
+
+    var extraCalories by mutableIntStateOf(StepPrefs.getExtraCalories(appContext))
         private set
 
     private var baseline = StepPrefs.getBaseline(appContext)
@@ -142,11 +158,18 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         StepPrefs.setWeight(appContext, weight)
     }
 
+    fun addCalories(cal: Int) {
+        extraCalories += cal
+        StepPrefs.setExtraCalories(appContext, extraCalories)
+    }
+
     // call this at midnight or when you want to reset the day
     fun resetDay() {
         baseline = -1
         StepPrefs.setBaseline(appContext, -1)
         stepsToday = 0
+        extraCalories = 0
+        StepPrefs.setExtraCalories(appContext, 0)
     }
 
     override fun onCleared() {
@@ -163,6 +186,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var showMenu by remember { mutableStateOf(false) }
     var showWeightDialog by remember { mutableStateOf(false) }
     var showWorkout by remember { mutableStateOf(false) }
+    var showCalories by remember { mutableStateOf(false) }
 
     // permission launcher
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -254,7 +278,10 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                             Spacer(Modifier.height(8.dp))
 
                             Button(
-                                onClick = { showMenu = false },
+                                onClick = {
+                                    showMenu = false
+                                    showCalories = true
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Track Calories") }
                         }
@@ -281,8 +308,45 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
             if (showWorkout) {
                 WorkoutTimer(onClose = { showWorkout = false })
             }
+
+            if (showCalories) {
+                CaloriesDialog(
+                    onDismiss = { showCalories = false },
+                    onAdd = { cal ->
+                        viewModel.addCalories(cal)
+                        showCalories = false
+                    }
+                )
+            }
         }
     }
+}
+
+@Composable
+fun CaloriesDialog(onDismiss: () -> Unit, onAdd: (Int) -> Unit) {
+    var calText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Calories", color = TextPrimary) },
+        text = {
+            OutlinedTextField(
+                value = calText,
+                onValueChange = { calText = it },
+                label = { Text("Calories") }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val cal = calText.toIntOrNull()
+                if (cal != null) onAdd(cal)
+            }) { Text("Add") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+        containerColor = DarkSurface
+    )
 }
 
 @Composable
@@ -366,9 +430,10 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     val goal = viewModel.dailyGoal
     val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
     val weight = viewModel.currentWeight
+    val extraCal = viewModel.extraCalories
 
-    // rough estimates from steps (will improve later)
-    val kcal = (steps * 0.045).toInt()
+    // rough estimates from steps + extra logged
+    val kcal = (steps * 0.045).toInt() + extraCal
     val km = String.format("%.1f", steps * 0.0008)
     val minutes = (steps / 100).coerceAtLeast(1)
 
