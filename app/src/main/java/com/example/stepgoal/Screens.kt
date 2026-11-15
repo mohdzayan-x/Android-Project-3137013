@@ -120,6 +120,11 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     val goal = viewModel.dailyGoal
     val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
 
+    // rough estimates from steps (will improve later)
+    val kcal = (steps * 0.045).toInt()
+    val km = String.format("%.1f", steps * 0.0008)
+    val minutes = (steps / 100).coerceAtLeast(1)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -160,15 +165,15 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
 
         Spacer(Modifier.height(32.dp))
 
-        // stats row (still placeholder numbers for now)
+        // stats calculated from steps
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             StatItem("Streak", "3")
-            StatItem("kcal", "293")
-            StatItem("km", "1.6")
-            StatItem("min", "28")
+            StatItem("kcal", "$kcal")
+            StatItem("km", km)
+            StatItem("min", "$minutes")
         }
 
         Spacer(Modifier.height(32.dp))
