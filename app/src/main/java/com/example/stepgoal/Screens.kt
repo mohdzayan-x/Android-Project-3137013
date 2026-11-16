@@ -187,6 +187,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var showWeightDialog by remember { mutableStateOf(false) }
     var showWorkout by remember { mutableStateOf(false) }
     var showCalories by remember { mutableStateOf(false) }
+    var showGoalDialog by remember { mutableStateOf(false) }
 
     // permission launcher
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -248,7 +249,11 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
             when (selectedTab) {
                 0 -> HomeScreen(viewModel)
                 1 -> PlaceholderScreen("Stats")
-                2 -> PlaceholderScreen("Profile")
+                2 -> ProfileScreen(
+                    viewModel = viewModel,
+                    onSetGoal = { showGoalDialog = true },
+                    onResetDay = { viewModel.resetDay() }
+                )
             }
 
             if (showMenu) {
@@ -318,6 +323,52 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                     }
                 )
             }
+
+            if (showGoalDialog) {
+                GoalsScreen(
+                    viewModel = viewModel,
+                    onBack = { showGoalDialog = false }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileScreen(
+    viewModel: StepViewModel,
+    onSetGoal: () -> Unit,
+    onResetDay: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DarkBackground)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Profile", fontSize = 28.sp, color = TextPrimary)
+        Spacer(Modifier.height(32.dp))
+
+        Text("Daily Goal: ${viewModel.dailyGoal} steps", color = TextPrimary, fontSize = 18.sp)
+        Spacer(Modifier.height(12.dp))
+
+        viewModel.currentWeight?.let {
+            Text("Weight: ${String.format("%.1f", it)} kg", color = TextPrimary, fontSize = 18.sp)
+            Spacer(Modifier.height(12.dp))
+        }
+
+        Text("Extra Calories: ${viewModel.extraCalories}", color = TextPrimary, fontSize = 18.sp)
+        Spacer(Modifier.height(32.dp))
+
+        Button(onClick = onSetGoal) {
+            Text("Change Goal")
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Button(onClick = onResetDay) {
+            Text("Reset Today")
         }
     }
 }
