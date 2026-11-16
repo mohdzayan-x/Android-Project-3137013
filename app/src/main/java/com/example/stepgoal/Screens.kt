@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -125,6 +126,9 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     val km = String.format("%.1f", steps * 0.0008)
     val minutes = (steps / 100).coerceAtLeast(1)
 
+    // fake weekly data for now
+    val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, steps)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -178,15 +182,49 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
 
         Spacer(Modifier.height(32.dp))
 
-        // graph placeholder
-        Box(
+        // simple weekly bars
+        WeeklyGraph(weeklySteps)
+    }
+}
+
+@Composable
+fun WeeklyGraph(steps: List<Int>) {
+    val maxSteps = steps.maxOrNull() ?: 1
+    val days = listOf("M", "T", "W", "T", "F", "S", "S")
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(DarkSurface, RoundedCornerShape(16.dp))
+            .padding(16.dp)
+    ) {
+        Text("This week", color = TextPrimary, fontSize = 16.sp)
+        Spacer(Modifier.height(12.dp))
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
-                .background(DarkSurface, RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center
+                .height(120.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Bottom
         ) {
-            Text("Weekly graph", color = TextSecondary)
+            steps.forEachIndexed { index, daySteps ->
+                val barHeight = (daySteps.toFloat() / maxSteps * 100).dp
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(barHeight)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(CyanAccent)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(days[index], color = TextSecondary, fontSize = 12.sp)
+                }
+            }
         }
     }
 }
