@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -64,10 +65,11 @@ class StepViewModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
-// main screen with bottom nav
+// main screen with bottom nav + fab
 @Composable
 fun MainScreen() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -91,6 +93,15 @@ fun MainScreen() {
                     label = { Text("Profile") }
                 )
             }
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showMenu = true },
+                containerColor = CyanAccent,
+                contentColor = DarkBackground
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add")
+            }
         }
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
@@ -98,6 +109,20 @@ fun MainScreen() {
                 0 -> HomeScreen()
                 1 -> PlaceholderScreen("Stats")
                 2 -> PlaceholderScreen("Profile")
+            }
+
+            // simple menu for now
+            if (showMenu) {
+                AlertDialog(
+                    onDismissRequest = { showMenu = false },
+                    title = { Text("Quick Actions") },
+                    text = { Text("Start Workout\nLog Weight\nTrack Calories") },
+                    confirmButton = {
+                        TextButton(onClick = { showMenu = false }) {
+                            Text("Close")
+                        }
+                    }
+                )
             }
         }
     }
