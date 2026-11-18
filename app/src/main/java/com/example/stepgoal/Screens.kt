@@ -111,17 +111,38 @@ fun MainScreen() {
                 2 -> PlaceholderScreen("Profile")
             }
 
-            // simple menu for now
             if (showMenu) {
                 AlertDialog(
                     onDismissRequest = { showMenu = false },
-                    title = { Text("Quick Actions") },
-                    text = { Text("Start Workout\nLog Weight\nTrack Calories") },
+                    title = { Text("Quick Actions", color = TextPrimary) },
+                    text = {
+                        Column {
+                            Button(
+                                onClick = { showMenu = false },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Start Workout") }
+
+                            Spacer(Modifier.height(8.dp))
+
+                            Button(
+                                onClick = { showMenu = false },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Log Weight") }
+
+                            Spacer(Modifier.height(8.dp))
+
+                            Button(
+                                onClick = { showMenu = false },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Track Calories") }
+                        }
+                    },
                     confirmButton = {
                         TextButton(onClick = { showMenu = false }) {
                             Text("Close")
                         }
-                    }
+                    },
+                    containerColor = DarkSurface
                 )
             }
         }
