@@ -57,19 +57,28 @@ class StepViewModel(application: Application) : AndroidViewModel(application) {
     var stepsToday by mutableIntStateOf(6_420)
         private set
 
+    // last logged weight (in memory for now)
+    var currentWeight by mutableStateOf<Float?>(null)
+        private set
+
     fun updateGoal(newGoal: Int) {
         // don't let people put crazy numbers
         val clamped = newGoal.coerceIn(1_000, 50_000)
         dailyGoal = clamped
         StepPrefs.setGoal(appContext, clamped)
     }
+
+    fun logWeight(weight: Float) {
+        currentWeight = weight
+    }
 }
 
 // main screen with bottom nav + fab
 @Composable
-fun MainScreen() {
+fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showMenu by remember { mutableStateOf(false) }
+    var showWeightDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
@@ -106,7 +115,7 @@ fun MainScreen() {
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (selectedTab) {
-                0 -> HomeScreen()
+                0 -> HomeScreen(viewModel)
                 1 -> PlaceholderScreen("Stats")
                 2 -> PlaceholderScreen("Profile")
             }
@@ -125,7 +134,10 @@ fun MainScreen() {
                             Spacer(Modifier.height(8.dp))
 
                             Button(
-                                onClick = { showMenu = false },
+                                onClick = {
+                                    showMenu = false
+                                    showWeightDialog = true
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Log Weight") }
 
@@ -145,8 +157,45 @@ fun MainScreen() {
                     containerColor = DarkSurface
                 )
             }
+
+            if (showWeightDialog) {
+                WeightDialog(
+                    onDismiss = { showWeightDialog = false },
+                    onSave = { weight ->
+                        viewModel.logWeight(weight)
+                        showWeightDialog = false
+                    }
+                )
+            }
         }
     }
+}
+
+@Composable
+fun WeightDialog(onDismiss: () -> Unit, onSave: (Float) -> Unit) {
+    var weightText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Log Weight", color = TextPrimary) },
+        text = {
+            OutlinedTextField(
+                value = weightText,
+                onValueChange = { weightText = it },
+                label = { Text("Weight (kg)") }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val weight = weightText.toFloatOrNull()
+                if (weight != null) onSave(weight)
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+        containerColor = DarkSurface
+    )
 }
 
 @Composable
@@ -166,6 +215,7 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     val steps = viewModel.stepsToday
     val goal = viewModel.dailyGoal
     val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
+    val weight = viewModel.currentWeight
 
     // rough estimates from steps (will improve later)
     val kcal = (steps * 0.045).toInt()
@@ -213,7 +263,14 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
             }
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
+
+        // show last weight if logged
+        weight?.let {
+            Text("Weight: ${String.format("%.1f", it)} kg", color = TextSecondary)
+        }
+
+        Spacer(Modifier.height(16.dp))
 
         // stats calculated from steps
         Row(
