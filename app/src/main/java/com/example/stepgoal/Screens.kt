@@ -32,6 +32,7 @@ import com.example.stepgoal.ui.theme.TextSecondary
 object StepPrefs {
     private const val PREFS_NAME = "step_prefs"
     private const val KEY_GOAL = "daily_goal"
+    private const val KEY_WEIGHT = "current_weight"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -42,6 +43,18 @@ object StepPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putInt(KEY_GOAL, goal)
+            .apply()
+    }
+
+    fun getWeight(context: Context): Float {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getFloat(KEY_WEIGHT, 0f)
+    }
+
+    fun setWeight(context: Context, weight: Float) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putFloat(KEY_WEIGHT, weight)
             .apply()
     }
 }
@@ -57,8 +70,10 @@ class StepViewModel(application: Application) : AndroidViewModel(application) {
     var stepsToday by mutableIntStateOf(6_420)
         private set
 
-    // last logged weight (in memory for now)
-    var currentWeight by mutableStateOf<Float?>(null)
+    // load saved weight on start
+    var currentWeight by mutableStateOf(
+        StepPrefs.getWeight(appContext).takeIf { it > 0f }
+    )
         private set
 
     fun updateGoal(newGoal: Int) {
@@ -70,6 +85,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application) {
 
     fun logWeight(weight: Float) {
         currentWeight = weight
+        StepPrefs.setWeight(appContext, weight)
     }
 }
 
