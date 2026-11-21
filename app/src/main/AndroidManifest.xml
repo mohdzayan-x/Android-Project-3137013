@@ -19,7 +19,7 @@
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
+                <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>

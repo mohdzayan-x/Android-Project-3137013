@@ -3,6 +3,10 @@ package com.example.stepgoal
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,13 +64,15 @@ object StepPrefs {
 }
 
 // viewmodel so the goal and steps stay in one place
-class StepViewModel(application: Application) : AndroidViewModel(application) {
+class StepViewModel(application: Application) : AndroidViewModel(application), SensorEventListener {
     private val appContext = application.applicationContext
+    private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
 
     var dailyGoal by mutableIntStateOf(StepPrefs.getGoal(appContext))
         private set
 
-    // still fake for now, will change later when we add the sensor
+    // still starts with fake value, will update from sensor
     var stepsToday by mutableIntStateOf(6_420)
         private set
 
@@ -75,6 +81,26 @@ class StepViewModel(application: Application) : AndroidViewModel(application) {
         StepPrefs.getWeight(appContext).takeIf { it > 0f }
     )
         private set
+
+    init {
+        // register sensor if available (basic for now)
+        stepSensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        }
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        // basic update – will improve later to handle daily totals properly
+        event?.let {
+            if (it.sensor.type == Sensor.TYPE_STEP_COUNTER) {
+                stepsToday = it.values[0].toInt()
+            }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+        // not used for now
+    }
 
     fun updateGoal(newGoal: Int) {
         // don't let people put crazy numbers
@@ -86,6 +112,11 @@ class StepViewModel(application: Application) : AndroidViewModel(application) {
     fun logWeight(weight: Float) {
         currentWeight = weight
         StepPrefs.setWeight(appContext, weight)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        sensorManager.unregisterListener(this)
     }
 }
 
