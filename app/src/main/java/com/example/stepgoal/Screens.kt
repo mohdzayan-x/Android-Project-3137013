@@ -42,6 +42,7 @@ object StepPrefs {
     private const val PREFS_NAME = "step_prefs"
     private const val KEY_GOAL = "daily_goal"
     private const val KEY_WEIGHT = "current_weight"
+    private const val KEY_BASELINE = "step_baseline"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -66,6 +67,18 @@ object StepPrefs {
             .putFloat(KEY_WEIGHT, weight)
             .apply()
     }
+
+    fun getBaseline(context: Context): Int {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_BASELINE, -1)
+    }
+
+    fun setBaseline(context: Context, baseline: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_BASELINE, baseline)
+            .apply()
+    }
 }
 
 // viewmodel so the goal and steps stay in one place
@@ -77,8 +90,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     var dailyGoal by mutableIntStateOf(StepPrefs.getGoal(appContext))
         private set
 
-    // still starts with fake value, will update from sensor
-    var stepsToday by mutableIntStateOf(6_420)
+    var stepsToday by mutableIntStateOf(0)
         private set
 
     // load saved weight on start
@@ -86,6 +98,8 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         StepPrefs.getWeight(appContext).takeIf { it > 0f }
     )
         private set
+
+    private var baseline = StepPrefs.getBaseline(appContext)
 
     fun startListening() {
         // only register if we have the sensor
@@ -95,10 +109,18 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
-        // basic update – will improve later to handle daily totals properly
         event?.let {
             if (it.sensor.type == Sensor.TYPE_STEP_COUNTER) {
-                stepsToday = it.values[0].toInt()
+                val totalSteps = it.values[0].toInt()
+
+                // set baseline on first reading of the day
+                if (baseline == -1) {
+                    baseline = totalSteps
+                    StepPrefs.setBaseline(appContext, baseline)
+                }
+
+                // daily steps = total - baseline
+                stepsToday = (totalSteps - baseline).coerceAtLeast(0)
             }
         }
     }
@@ -117,6 +139,13 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     fun logWeight(weight: Float) {
         currentWeight = weight
         StepPrefs.setWeight(appContext, weight)
+    }
+
+    // call this at midnight or when you want to reset the day
+    fun resetDay() {
+        baseline = -1
+        StepPrefs.setBaseline(appContext, -1)
+        stepsToday = 0
     }
 
     override fun onCleared() {
