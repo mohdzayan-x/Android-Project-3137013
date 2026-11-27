@@ -248,7 +248,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
         Box(modifier = Modifier.padding(padding)) {
             when (selectedTab) {
                 0 -> HomeScreen(viewModel)
-                1 -> PlaceholderScreen("Stats")
+                1 -> StatsScreen(viewModel)
                 2 -> ProfileScreen(
                     viewModel = viewModel,
                     onSetGoal = { showGoalDialog = true },
@@ -331,6 +331,28 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                 )
             }
         }
+    }
+}
+
+@Composable
+fun StatsScreen(viewModel: StepViewModel) {
+    val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, viewModel.stepsToday)
+    val average = weeklySteps.average().toInt()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DarkBackground)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("Stats", fontSize = 28.sp, color = TextPrimary)
+        Spacer(Modifier.height(24.dp))
+
+        Text("Weekly Average: $average steps", color = TextPrimary, fontSize = 18.sp)
+        Spacer(Modifier.height(24.dp))
+
+        WeeklyGraph(weeklySteps)
     }
 }
 
