@@ -46,6 +46,7 @@ object StepPrefs {
     private const val KEY_BASELINE = "step_baseline"
     private const val KEY_EXTRA_CAL = "extra_calories"
     private const val KEY_TODAY_STEPS = "today_steps"
+    private const val KEY_STREAK = "current_streak"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -106,6 +107,18 @@ object StepPrefs {
             .putInt(KEY_TODAY_STEPS, steps)
             .apply()
     }
+
+    fun getStreak(context: Context): Int {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_STREAK, 0)
+    }
+
+    fun setStreak(context: Context, streak: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_STREAK, streak)
+            .apply()
+    }
 }
 
 // viewmodel so the goal and steps stay in one place
@@ -127,6 +140,9 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         private set
 
     var extraCalories by mutableIntStateOf(StepPrefs.getExtraCalories(appContext))
+        private set
+
+    var streak by mutableIntStateOf(StepPrefs.getStreak(appContext))
         private set
 
     private var baseline = StepPrefs.getBaseline(appContext)
@@ -153,6 +169,13 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
                 val daily = (totalSteps - baseline).coerceAtLeast(0)
                 stepsToday = daily
                 StepPrefs.setTodaySteps(appContext, daily) // save so it survives restart
+
+                // simple streak check (increases once when goal is reached)
+                if (daily >= dailyGoal && streak == StepPrefs.getStreak(appContext)) {
+                    // only bump once per day in this simple version
+                    streak += 1
+                    StepPrefs.setStreak(appContext, streak)
+                }
             }
         }
     }
@@ -397,6 +420,9 @@ fun ProfileScreen(
         }
 
         Text("Extra Calories: ${viewModel.extraCalories}", color = TextPrimary, fontSize = 18.sp)
+        Spacer(Modifier.height(12.dp))
+
+        Text("Current Streak: ${viewModel.streak} days", color = TextPrimary, fontSize = 18.sp)
         Spacer(Modifier.height(32.dp))
 
         Button(onClick = onSetGoal) {
@@ -521,6 +547,7 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
     val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
     val weight = viewModel.currentWeight
     val extraCal = viewModel.extraCalories
+    val streak = viewModel.streak
 
     // rough estimates from steps + extra logged
     val kcal = (steps * 0.045).toInt() + extraCal
@@ -582,7 +609,7 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            StatItem("Streak", "3")
+            StatItem("Streak", "$streak")
             StatItem("kcal", "$kcal")
             StatItem("km", km)
             StatItem("min", "$minutes")
