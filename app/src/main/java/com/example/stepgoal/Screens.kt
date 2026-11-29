@@ -45,6 +45,7 @@ object StepPrefs {
     private const val KEY_WEIGHT = "current_weight"
     private const val KEY_BASELINE = "step_baseline"
     private const val KEY_EXTRA_CAL = "extra_calories"
+    private const val KEY_TODAY_STEPS = "today_steps"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -93,6 +94,18 @@ object StepPrefs {
             .putInt(KEY_EXTRA_CAL, cal)
             .apply()
     }
+
+    fun getTodaySteps(context: Context): Int {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_TODAY_STEPS, 0)
+    }
+
+    fun setTodaySteps(context: Context, steps: Int) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_TODAY_STEPS, steps)
+            .apply()
+    }
 }
 
 // viewmodel so the goal and steps stay in one place
@@ -104,7 +117,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     var dailyGoal by mutableIntStateOf(StepPrefs.getGoal(appContext))
         private set
 
-    var stepsToday by mutableIntStateOf(0)
+    var stepsToday by mutableIntStateOf(StepPrefs.getTodaySteps(appContext))
         private set
 
     // load saved weight on start
@@ -137,7 +150,9 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
                 }
 
                 // daily steps = total - baseline
-                stepsToday = (totalSteps - baseline).coerceAtLeast(0)
+                val daily = (totalSteps - baseline).coerceAtLeast(0)
+                stepsToday = daily
+                StepPrefs.setTodaySteps(appContext, daily) // save so it survives restart
             }
         }
     }
@@ -168,6 +183,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         baseline = -1
         StepPrefs.setBaseline(appContext, -1)
         stepsToday = 0
+        StepPrefs.setTodaySteps(appContext, 0)
         extraCalories = 0
         StepPrefs.setExtraCalories(appContext, 0)
     }
