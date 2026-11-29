@@ -60,10 +60,9 @@ object StepPrefs {
             .apply()
     }
 
-    fun getWeight(context: Context): Float {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun getWeight(context: Context): Float =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getFloat(KEY_WEIGHT, 0f)
-    }
 
     fun setWeight(context: Context, weight: Float) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -72,10 +71,9 @@ object StepPrefs {
             .apply()
     }
 
-    fun getBaseline(context: Context): Int {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun getBaseline(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_BASELINE, -1)
-    }
 
     fun setBaseline(context: Context, baseline: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -84,10 +82,9 @@ object StepPrefs {
             .apply()
     }
 
-    fun getExtraCalories(context: Context): Int {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun getExtraCalories(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_EXTRA_CAL, 0)
-    }
 
     fun setExtraCalories(context: Context, cal: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -96,10 +93,9 @@ object StepPrefs {
             .apply()
     }
 
-    fun getTodaySteps(context: Context): Int {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun getTodaySteps(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_TODAY_STEPS, 0)
-    }
 
     fun setTodaySteps(context: Context, steps: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -108,10 +104,9 @@ object StepPrefs {
             .apply()
     }
 
-    fun getStreak(context: Context): Int {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun getStreak(context: Context): Int =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_STREAK, 0)
-    }
 
     fun setStreak(context: Context, streak: Int) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -133,10 +128,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     var stepsToday by mutableIntStateOf(StepPrefs.getTodaySteps(appContext))
         private set
 
-    // load saved weight on start
-    var currentWeight by mutableStateOf(
-        StepPrefs.getWeight(appContext).takeIf { it > 0f }
-    )
+    var currentWeight by mutableStateOf(StepPrefs.getWeight(appContext).takeIf { it > 0f })
         private set
 
     var extraCalories by mutableIntStateOf(StepPrefs.getExtraCalories(appContext))
@@ -148,7 +140,6 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     private var baseline = StepPrefs.getBaseline(appContext)
 
     fun startListening() {
-        // only register if we have the sensor
         stepSensor?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
         }
@@ -159,20 +150,17 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
             if (it.sensor.type == Sensor.TYPE_STEP_COUNTER) {
                 val totalSteps = it.values[0].toInt()
 
-                // set baseline on first reading of the day
                 if (baseline == -1) {
                     baseline = totalSteps
                     StepPrefs.setBaseline(appContext, baseline)
                 }
 
-                // daily steps = total - baseline
                 val daily = (totalSteps - baseline).coerceAtLeast(0)
                 stepsToday = daily
-                StepPrefs.setTodaySteps(appContext, daily) // save so it survives restart
+                StepPrefs.setTodaySteps(appContext, daily)
 
-                // simple streak check (increases once when goal is reached)
+                // simple streak (bumps once when goal is hit)
                 if (daily >= dailyGoal && streak == StepPrefs.getStreak(appContext)) {
-                    // only bump once per day in this simple version
                     streak += 1
                     StepPrefs.setStreak(appContext, streak)
                 }
@@ -180,12 +168,9 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-        // not used for now
-    }
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     fun updateGoal(newGoal: Int) {
-        // don't let people put crazy numbers
         val clamped = newGoal.coerceIn(1_000, 50_000)
         dailyGoal = clamped
         StepPrefs.setGoal(appContext, clamped)
@@ -201,7 +186,6 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         StepPrefs.setExtraCalories(appContext, extraCalories)
     }
 
-    // call this at midnight or when you want to reset the day
     fun resetDay() {
         baseline = -1
         StepPrefs.setBaseline(appContext, -1)
@@ -217,7 +201,6 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     }
 }
 
-// main screen with bottom nav + fab
 @Composable
 fun MainScreen(viewModel: StepViewModel = viewModel()) {
     val context = LocalContext.current
@@ -228,27 +211,20 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var showCalories by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
 
-    // permission launcher
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            viewModel.startListening()
-        }
+        if (granted) viewModel.startListening()
     }
 
-    // ask for permission on first launch if needed
     LaunchedEffect(Unit) {
         val hasPermission = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACTIVITY_RECOGNITION
         ) == PackageManager.PERMISSION_GRANTED
 
-        if (hasPermission) {
-            viewModel.startListening()
-        } else {
-            permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-        }
+        if (hasPermission) viewModel.startListening()
+        else permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
     }
 
     Scaffold(
@@ -301,40 +277,20 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                     title = { Text("Quick Actions", color = TextPrimary) },
                     text = {
                         Column {
-                            Button(
-                                onClick = {
-                                    showMenu = false
-                                    showWorkout = true
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text("Start Workout") }
-
+                            Button(onClick = { showMenu = false; showWorkout = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Start Workout")
+                            }
                             Spacer(Modifier.height(8.dp))
-
-                            Button(
-                                onClick = {
-                                    showMenu = false
-                                    showWeightDialog = true
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text("Log Weight") }
-
+                            Button(onClick = { showMenu = false; showWeightDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Log Weight")
+                            }
                             Spacer(Modifier.height(8.dp))
-
-                            Button(
-                                onClick = {
-                                    showMenu = false
-                                    showCalories = true
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text("Track Calories") }
+                            Button(onClick = { showMenu = false; showCalories = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Track Calories")
+                            }
                         }
                     },
-                    confirmButton = {
-                        TextButton(onClick = { showMenu = false }) {
-                            Text("Close")
-                        }
-                    },
+                    confirmButton = { TextButton(onClick = { showMenu = false }) { Text("Close") } },
                     containerColor = DarkSurface
                 )
             }
@@ -349,9 +305,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                 )
             }
 
-            if (showWorkout) {
-                WorkoutTimer(onClose = { showWorkout = false })
-            }
+            if (showWorkout) WorkoutTimer(onClose = { showWorkout = false })
 
             if (showCalories) {
                 CaloriesDialog(
@@ -364,12 +318,86 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
             }
 
             if (showGoalDialog) {
-                GoalsScreen(
-                    viewModel = viewModel,
-                    onBack = { showGoalDialog = false }
-                )
+                GoalsScreen(viewModel = viewModel, onBack = { showGoalDialog = false })
             }
         }
+    }
+}
+
+@Composable
+fun HomeScreen(viewModel: StepViewModel) {
+    val context = LocalContext.current
+    val steps = viewModel.stepsToday
+    val goal = viewModel.dailyGoal
+    val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
+    val weight = viewModel.currentWeight
+    val extraCal = viewModel.extraCalories
+    val streak = viewModel.streak
+
+    val kcal = (steps * 0.045).toInt() + extraCal
+    val km = String.format("%.1f", steps * 0.0008)
+    val minutes = (steps / 100).coerceAtLeast(1)
+
+    val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, steps)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DarkBackground)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(Modifier.height(24.dp))
+
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
+            CircularProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxSize(),
+                color = CyanAccent,
+                strokeWidth = 14.dp,
+                trackColor = DarkSurface
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Today", color = TextSecondary, fontSize = 14.sp)
+                Text("$steps", fontSize = 40.sp, color = TextPrimary, fontWeight = FontWeight.Bold)
+                Text("of $goal steps", color = TextSecondary, fontSize = 14.sp)
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        weight?.let {
+            Text("Weight: ${String.format("%.1f", it)} kg", color = TextSecondary)
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            StatItem("Streak", "$streak")
+            StatItem("kcal", "$kcal")
+            StatItem("km", km)
+            StatItem("min", "$minutes")
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        Button(onClick = {
+            val message = "I've walked $steps steps today! (Goal: $goal)"
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, message)
+            }
+            context.startActivity(Intent.createChooser(shareIntent, "Share via"))
+        }) {
+            Text("Share Progress")
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        WeeklyGraph(weeklySteps)
     }
 }
 
@@ -387,10 +415,8 @@ fun StatsScreen(viewModel: StepViewModel) {
     ) {
         Text("Stats", fontSize = 28.sp, color = TextPrimary)
         Spacer(Modifier.height(24.dp))
-
         Text("Weekly Average: $average steps", color = TextPrimary, fontSize = 18.sp)
         Spacer(Modifier.height(24.dp))
-
         WeeklyGraph(weeklySteps)
     }
 }
@@ -421,218 +447,12 @@ fun ProfileScreen(
 
         Text("Extra Calories: ${viewModel.extraCalories}", color = TextPrimary, fontSize = 18.sp)
         Spacer(Modifier.height(12.dp))
-
         Text("Current Streak: ${viewModel.streak} days", color = TextPrimary, fontSize = 18.sp)
         Spacer(Modifier.height(32.dp))
 
-        Button(onClick = onSetGoal) {
-            Text("Change Goal")
-        }
-
+        Button(onClick = onSetGoal) { Text("Change Goal") }
         Spacer(Modifier.height(12.dp))
-
-        Button(onClick = onResetDay) {
-            Text("Reset Today")
-        }
-    }
-}
-
-@Composable
-fun CaloriesDialog(onDismiss: () -> Unit, onAdd: (Int) -> Unit) {
-    var calText by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add Calories", color = TextPrimary) },
-        text = {
-            OutlinedTextField(
-                value = calText,
-                onValueChange = { calText = it },
-                label = { Text("Calories") }
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val cal = calText.toIntOrNull()
-                if (cal != null) onAdd(cal)
-            }) { Text("Add") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-        containerColor = DarkSurface
-    )
-}
-
-@Composable
-fun WorkoutTimer(onClose: () -> Unit) {
-    var seconds by remember { mutableIntStateOf(0) }
-    var running by remember { mutableStateOf(true) }
-
-    LaunchedEffect(running) {
-        while (running) {
-            delay(1000)
-            seconds++
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("Workout", color = TextPrimary) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "%02d:%02d".format(seconds / 60, seconds % 60),
-                    fontSize = 48.sp,
-                    color = CyanAccent,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(16.dp))
-                Button(onClick = { running = !running }) {
-                    Text(if (running) "Pause" else "Resume")
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onClose) { Text("Finish") }
-        },
-        containerColor = DarkSurface
-    )
-}
-
-@Composable
-fun WeightDialog(onDismiss: () -> Unit, onSave: (Float) -> Unit) {
-    var weightText by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Log Weight", color = TextPrimary) },
-        text = {
-            OutlinedTextField(
-                value = weightText,
-                onValueChange = { weightText = it },
-                label = { Text("Weight (kg)") }
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val weight = weightText.toFloatOrNull()
-                if (weight != null) onSave(weight)
-            }) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-        containerColor = DarkSurface
-    )
-}
-
-@Composable
-fun PlaceholderScreen(title: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DarkBackground),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(title, fontSize = 24.sp, color = TextPrimary)
-    }
-}
-
-@Composable
-fun HomeScreen(viewModel: StepViewModel = viewModel()) {
-    val context = LocalContext.current
-    val steps = viewModel.stepsToday
-    val goal = viewModel.dailyGoal
-    val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
-    val weight = viewModel.currentWeight
-    val extraCal = viewModel.extraCalories
-    val streak = viewModel.streak
-
-    // rough estimates from steps + extra logged
-    val kcal = (steps * 0.045).toInt() + extraCal
-    val km = String.format("%.1f", steps * 0.0008)
-    val minutes = (steps / 100).coerceAtLeast(1)
-
-    // fake weekly data for now
-    val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, steps)
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DarkBackground)
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(24.dp))
-
-        // big circular progress for today's steps
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(220.dp)
-        ) {
-            CircularProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxSize(),
-                color = CyanAccent,
-                strokeWidth = 14.dp,
-                trackColor = DarkSurface
-            )
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Today", color = TextSecondary, fontSize = 14.sp)
-                Text(
-                    text = "$steps",
-                    fontSize = 40.sp,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "of $goal steps",
-                    color = TextSecondary,
-                    fontSize = 14.sp
-                )
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // show last weight if logged
-        weight?.let {
-            Text("Weight: ${String.format("%.1f", it)} kg", color = TextSecondary)
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // stats calculated from steps
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            StatItem("Streak", "$streak")
-            StatItem("kcal", "$kcal")
-            StatItem("km", km)
-            StatItem("min", "$minutes")
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        // share button
-        Button(onClick = {
-            val message = "I've walked $steps steps today! (Goal: $goal)"
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, message)
-            }
-            context.startActivity(Intent.createChooser(shareIntent, "Share via"))
-        }) {
-            Text("Share Progress")
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        // simple weekly bars
-        WeeklyGraph(weeklySteps)
+        Button(onClick = onResetDay) { Text("Reset Today") }
     }
 }
 
@@ -687,10 +507,89 @@ fun StatItem(label: String, value: String) {
 }
 
 @Composable
-fun GoalsScreen(
-    viewModel: StepViewModel = viewModel(),
-    onBack: () -> Unit
-) {
+fun CaloriesDialog(onDismiss: () -> Unit, onAdd: (Int) -> Unit) {
+    var calText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Calories", color = TextPrimary) },
+        text = {
+            OutlinedTextField(
+                value = calText,
+                onValueChange = { calText = it },
+                label = { Text("Calories") }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                calText.toIntOrNull()?.let { onAdd(it) }
+            }) { Text("Add") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        containerColor = DarkSurface
+    )
+}
+
+@Composable
+fun WorkoutTimer(onClose: () -> Unit) {
+    var seconds by remember { mutableIntStateOf(0) }
+    var running by remember { mutableStateOf(true) }
+
+    LaunchedEffect(running) {
+        while (running) {
+            delay(1000)
+            seconds++
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Workout", color = TextPrimary) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "%02d:%02d".format(seconds / 60, seconds % 60),
+                    fontSize = 48.sp,
+                    color = CyanAccent,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { running = !running }) {
+                    Text(if (running) "Pause" else "Resume")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Finish") } },
+        containerColor = DarkSurface
+    )
+}
+
+@Composable
+fun WeightDialog(onDismiss: () -> Unit, onSave: (Float) -> Unit) {
+    var weightText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Log Weight", color = TextPrimary) },
+        text = {
+            OutlinedTextField(
+                value = weightText,
+                onValueChange = { weightText = it },
+                label = { Text("Weight (kg)") }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                weightText.toFloatOrNull()?.let { onSave(it) }
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        containerColor = DarkSurface
+    )
+}
+
+@Composable
+fun GoalsScreen(viewModel: StepViewModel, onBack: () -> Unit) {
     var goalText by remember { mutableStateOf(viewModel.dailyGoal.toString()) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -707,10 +606,7 @@ fun GoalsScreen(
 
         OutlinedTextField(
             value = goalText,
-            onValueChange = {
-                goalText = it
-                error = null // clear the error when they start typing again
-            },
+            onValueChange = { goalText = it; error = null },
             label = { Text("Steps") },
             isError = error != null,
             supportingText = error?.let { { Text(it) } }
@@ -729,32 +625,9 @@ fun GoalsScreen(
                     onBack()
                 }
             }
-        }) {
-            Text("Save Goal")
-        }
+        }) { Text("Save Goal") }
 
         Spacer(Modifier.height(12.dp))
         Button(onClick = onBack) { Text("Cancel") }
-    }
-}
-
-@Composable
-fun HistoryScreen(onBack: () -> Unit) {
-    // just hard coded for now, will make it real later
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DarkBackground)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("History", fontSize = 28.sp, color = TextPrimary)
-        Spacer(Modifier.height(16.dp))
-        Text("Mon: 8,200 steps", fontSize = 18.sp, color = TextSecondary)
-        Text("Tue: 9,500 steps", fontSize = 18.sp, color = TextSecondary)
-        Text("Wed: 6,100 steps", fontSize = 18.sp, color = TextSecondary)
-        Spacer(Modifier.height(32.dp))
-        Button(onClick = onBack) { Text("Back to Home") }
     }
 }
