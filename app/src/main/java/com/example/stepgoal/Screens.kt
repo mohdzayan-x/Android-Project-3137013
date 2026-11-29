@@ -499,6 +499,7 @@ fun PlaceholderScreen(title: String) {
 
 @Composable
 fun HomeScreen(viewModel: StepViewModel = viewModel()) {
+    val context = LocalContext.current
     val steps = viewModel.stepsToday
     val goal = viewModel.dailyGoal
     val progress = (steps.toFloat() / goal).coerceIn(0f, 1f)
@@ -571,7 +572,21 @@ fun HomeScreen(viewModel: StepViewModel = viewModel()) {
             StatItem("min", "$minutes")
         }
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
+
+        // share button
+        Button(onClick = {
+            val message = "I've walked $steps steps today! (Goal: $goal)"
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, message)
+            }
+            context.startActivity(Intent.createChooser(shareIntent, "Share via"))
+        }) {
+            Text("Share Progress")
+        }
+
+        Spacer(Modifier.height(24.dp))
 
         // simple weekly bars
         WeeklyGraph(weeklySteps)
