@@ -140,6 +140,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     private var baseline = StepPrefs.getBaseline(appContext)
 
     fun startListening() {
+        // start listening to the step sensor if the device has one
         stepSensor?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
         }
@@ -150,16 +151,18 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
             if (it.sensor.type == Sensor.TYPE_STEP_COUNTER) {
                 val totalSteps = it.values[0].toInt()
 
+                // set baseline the first time we get a reading today
                 if (baseline == -1) {
                     baseline = totalSteps
                     StepPrefs.setBaseline(appContext, baseline)
                 }
 
+                // work out today's steps from the cumulative counter
                 val daily = (totalSteps - baseline).coerceAtLeast(0)
                 stepsToday = daily
-                StepPrefs.setTodaySteps(appContext, daily)
+                StepPrefs.setTodaySteps(appContext, daily) // save so it survives restart
 
-                // simple streak (bumps once when goal is hit)
+                // simple streak – only bumps once when goal is reached
                 if (daily >= dailyGoal && streak == StepPrefs.getStreak(appContext)) {
                     streak += 1
                     StepPrefs.setStreak(appContext, streak)
@@ -168,9 +171,12 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+        // not needed for step counter
+    }
 
     fun updateGoal(newGoal: Int) {
+        // clamp so people can't put crazy numbers
         val clamped = newGoal.coerceIn(1_000, 50_000)
         dailyGoal = clamped
         StepPrefs.setGoal(appContext, clamped)
@@ -186,6 +192,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         StepPrefs.setExtraCalories(appContext, extraCalories)
     }
 
+    // reset everything for a new day
     fun resetDay() {
         baseline = -1
         StepPrefs.setBaseline(appContext, -1)
@@ -211,12 +218,14 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var showCalories by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
 
+    // launcher for asking the activity recognition permission
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) viewModel.startListening()
     }
 
+    // ask for permission when the screen first loads
     LaunchedEffect(Unit) {
         val hasPermission = ContextCompat.checkSelfPermission(
             context,
@@ -271,6 +280,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                 )
             }
 
+            // quick actions menu
             if (showMenu) {
                 AlertDialog(
                     onDismissRequest = { showMenu = false },
@@ -334,10 +344,12 @@ fun HomeScreen(viewModel: StepViewModel) {
     val extraCal = viewModel.extraCalories
     val streak = viewModel.streak
 
+    // rough estimates from steps + any extra calories logged
     val kcal = (steps * 0.045).toInt() + extraCal
     val km = String.format("%.1f", steps * 0.0008)
     val minutes = (steps / 100).coerceAtLeast(1)
 
+    // still using fake weekly data for now
     val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, steps)
 
     Column(
@@ -349,6 +361,7 @@ fun HomeScreen(viewModel: StepViewModel) {
     ) {
         Spacer(Modifier.height(24.dp))
 
+        // big circular progress for today's steps
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
             CircularProgressIndicator(
                 progress = { progress },
@@ -366,12 +379,14 @@ fun HomeScreen(viewModel: StepViewModel) {
 
         Spacer(Modifier.height(16.dp))
 
+        // show weight if the user has logged one
         weight?.let {
             Text("Weight: ${String.format("%.1f", it)} kg", color = TextSecondary)
         }
 
         Spacer(Modifier.height(16.dp))
 
+        // small stats row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -384,6 +399,7 @@ fun HomeScreen(viewModel: StepViewModel) {
 
         Spacer(Modifier.height(24.dp))
 
+        // share today's progress
         Button(onClick = {
             val message = "I've walked $steps steps today! (Goal: $goal)"
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -470,6 +486,7 @@ fun WeeklyGraph(steps: List<Int>) {
         Text("This week", color = TextPrimary, fontSize = 16.sp)
         Spacer(Modifier.height(12.dp))
 
+        // simple bar chart for the week
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -535,6 +552,7 @@ fun WorkoutTimer(onClose: () -> Unit) {
     var seconds by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(true) }
 
+    // simple timer that counts up while running
     LaunchedEffect(running) {
         while (running) {
             delay(1000)
@@ -606,7 +624,7 @@ fun GoalsScreen(viewModel: StepViewModel, onBack: () -> Unit) {
 
         OutlinedTextField(
             value = goalText,
-            onValueChange = { goalText = it; error = null },
+            onValueChange = { goalText = it; error = null }, // clear error when they type
             label = { Text("Steps") },
             isError = error != null,
             supportingText = error?.let { { Text(it) } }
