@@ -37,6 +37,7 @@ import com.example.stepgoal.ui.theme.DarkSurface
 import com.example.stepgoal.ui.theme.TextPrimary
 import com.example.stepgoal.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 // prefs helper so we don't keep writing the same key everywhere
 object StepPrefs {
@@ -47,6 +48,7 @@ object StepPrefs {
     private const val KEY_EXTRA_CAL = "extra_calories"
     private const val KEY_TODAY_STEPS = "today_steps"
     private const val KEY_STREAK = "current_streak"
+    private const val KEY_LAST_RESET = "last_reset_date"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -114,6 +116,17 @@ object StepPrefs {
             .putInt(KEY_STREAK, streak)
             .apply()
     }
+
+    fun getLastResetDate(context: Context): String =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_RESET, "") ?: ""
+
+    fun setLastResetDate(context: Context, date: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LAST_RESET, date)
+            .apply()
+    }
 }
 
 // viewmodel so the goal and steps stay in one place
@@ -138,6 +151,11 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         private set
 
     private var baseline = StepPrefs.getBaseline(appContext)
+
+    init {
+        // check if we need a new day reset when the app starts
+        checkAndResetIfNewDay()
+    }
 
     fun startListening() {
         // start listening to the step sensor if the device has one
@@ -200,6 +218,18 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         StepPrefs.setTodaySteps(appContext, 0)
         extraCalories = 0
         StepPrefs.setExtraCalories(appContext, 0)
+        // remember when we last reset
+        StepPrefs.setLastResetDate(appContext, LocalDate.now().toString())
+    }
+
+    // checks if the date changed and resets if needed
+    private fun checkAndResetIfNewDay() {
+        val today = LocalDate.now().toString()
+        val lastReset = StepPrefs.getLastResetDate(appContext)
+
+        if (lastReset.isEmpty() || lastReset != today) {
+            resetDay()
+        }
     }
 
     override fun onCleared() {
@@ -349,7 +379,7 @@ fun HomeScreen(viewModel: StepViewModel) {
     val km = String.format("%.1f", steps * 0.0008)
     val minutes = (steps / 100).coerceAtLeast(1)
 
-    // still using fake weekly data for now
+    // still using fake weekly data for now (will replace next)
     val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, steps)
 
     Column(
