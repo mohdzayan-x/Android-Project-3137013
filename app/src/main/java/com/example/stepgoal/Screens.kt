@@ -49,6 +49,7 @@ object StepPrefs {
     private const val KEY_TODAY_STEPS = "today_steps"
     private const val KEY_STREAK = "current_streak"
     private const val KEY_LAST_RESET = "last_reset_date"
+    private const val KEY_HISTORY = "step_history"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -127,6 +128,21 @@ object StepPrefs {
             .putString(KEY_LAST_RESET, date)
             .apply()
     }
+
+    // history is stored as a simple comma-separated string of the last 7 days
+    fun getHistory(context: Context): List<Int> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_HISTORY, "0,0,0,0,0,0,0") ?: "0,0,0,0,0,0,0"
+        return raw.split(",").map { it.toIntOrNull() ?: 0 }
+    }
+
+    fun setHistory(context: Context, history: List<Int>) {
+        val raw = history.joinToString(",")
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_HISTORY, raw)
+            .apply()
+    }
 }
 
 // viewmodel so the goal and steps stay in one place
@@ -148,6 +164,9 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         private set
 
     var streak by mutableIntStateOf(StepPrefs.getStreak(appContext))
+        private set
+
+    var weeklyHistory by mutableStateOf(StepPrefs.getHistory(appContext))
         private set
 
     private var baseline = StepPrefs.getBaseline(appContext)
@@ -212,6 +231,19 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
 
     // reset everything for a new day
     fun resetDay() {
+        // shift history: drop the oldest day and add yesterday's steps
+        val oldHistory = weeklyHistory.toMutableList()
+        if (oldHistory.size >= 7) {
+            oldHistory.removeAt(0)
+        }
+        oldHistory.add(stepsToday)
+        // make sure we always have 7 values
+        while (oldHistory.size < 7) {
+            oldHistory.add(0, 0)
+        }
+        weeklyHistory = oldHistory
+        StepPrefs.setHistory(appContext, weeklyHistory)
+
         baseline = -1
         StepPrefs.setBaseline(appContext, -1)
         stepsToday = 0
@@ -379,8 +411,8 @@ fun HomeScreen(viewModel: StepViewModel) {
     val km = String.format("%.1f", steps * 0.0008)
     val minutes = (steps / 100).coerceAtLeast(1)
 
-    // still using fake weekly data for now (will replace next)
-    val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, steps)
+    // use real history now (last day is today)
+    val weeklySteps = viewModel.weeklyHistory.dropLast(1) + steps
 
     Column(
         modifier = Modifier
@@ -449,7 +481,7 @@ fun HomeScreen(viewModel: StepViewModel) {
 
 @Composable
 fun StatsScreen(viewModel: StepViewModel) {
-    val weeklySteps = listOf(8200, 9500, 6100, 7200, 8800, 5400, viewModel.stepsToday)
+    val weeklySteps = viewModel.weeklyHistory.dropLast(1) + viewModel.stepsToday
     val average = weeklySteps.average().toInt()
 
     Column(
