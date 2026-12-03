@@ -411,7 +411,7 @@ fun HomeScreen(viewModel: StepViewModel) {
     val km = String.format("%.1f", steps * 0.0008)
     val minutes = (steps / 100).coerceAtLeast(1)
 
-    // use real history now (last day is today)
+    // use real history (last entry is today)
     val weeklySteps = viewModel.weeklyHistory.dropLast(1) + steps
 
     Column(
@@ -536,7 +536,8 @@ fun ProfileScreen(
 
 @Composable
 fun WeeklyGraph(steps: List<Int>) {
-    val maxSteps = steps.maxOrNull() ?: 1
+    val maxSteps = steps.maxOrNull()?.coerceAtLeast(1) ?: 1
+    // simple day labels – today is the last bar
     val days = listOf("M", "T", "W", "T", "F", "S", "S")
 
     Column(
@@ -552,12 +553,14 @@ fun WeeklyGraph(steps: List<Int>) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp),
+                .height(140.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Bottom
         ) {
             steps.forEachIndexed { index, daySteps ->
                 val barHeight = (daySteps.toFloat() / maxSteps * 100).dp
+                val isToday = index == steps.lastIndex
+
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.weight(1f)
@@ -567,10 +570,15 @@ fun WeeklyGraph(steps: List<Int>) {
                             .width(18.dp)
                             .height(barHeight)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(CyanAccent)
+                            .background(if (isToday) CyanAccent else CyanAccent.copy(alpha = 0.6f))
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(days[index], color = TextSecondary, fontSize = 12.sp)
+                    Text(
+                        text = days.getOrElse(index) { "" },
+                        color = if (isToday) TextPrimary else TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+                    )
                 }
             }
         }
