@@ -50,6 +50,7 @@ object StepPrefs {
     private const val KEY_STREAK = "current_streak"
     private const val KEY_LAST_RESET = "last_reset_date"
     private const val KEY_HISTORY = "step_history"
+    private const val KEY_STREAK_UPDATED = "streak_updated_today"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -129,7 +130,6 @@ object StepPrefs {
             .apply()
     }
 
-    // history is stored as a simple comma-separated string of the last 7 days
     fun getHistory(context: Context): List<Int> {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_HISTORY, "0,0,0,0,0,0,0") ?: "0,0,0,0,0,0,0"
@@ -141,6 +141,17 @@ object StepPrefs {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_HISTORY, raw)
+            .apply()
+    }
+
+    fun isStreakUpdatedToday(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_STREAK_UPDATED, false)
+
+    fun setStreakUpdatedToday(context: Context, updated: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_STREAK_UPDATED, updated)
             .apply()
     }
 }
@@ -170,6 +181,7 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         private set
 
     private var baseline = StepPrefs.getBaseline(appContext)
+    private var streakAlreadyUpdated = StepPrefs.isStreakUpdatedToday(appContext)
 
     init {
         // check if we need a new day reset when the app starts
@@ -199,10 +211,12 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
                 stepsToday = daily
                 StepPrefs.setTodaySteps(appContext, daily) // save so it survives restart
 
-                // simple streak – only bumps once when goal is reached
-                if (daily >= dailyGoal && streak == StepPrefs.getStreak(appContext)) {
+                // only increase streak once per day when goal is reached
+                if (daily >= dailyGoal && !streakAlreadyUpdated) {
                     streak += 1
                     StepPrefs.setStreak(appContext, streak)
+                    streakAlreadyUpdated = true
+                    StepPrefs.setStreakUpdatedToday(appContext, true)
                 }
             }
         }
@@ -250,6 +264,11 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         StepPrefs.setTodaySteps(appContext, 0)
         extraCalories = 0
         StepPrefs.setExtraCalories(appContext, 0)
+
+        // reset the streak flag for the new day
+        streakAlreadyUpdated = false
+        StepPrefs.setStreakUpdatedToday(appContext, false)
+
         // remember when we last reset
         StepPrefs.setLastResetDate(appContext, LocalDate.now().toString())
     }
