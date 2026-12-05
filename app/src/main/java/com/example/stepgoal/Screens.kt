@@ -154,6 +154,21 @@ object StepPrefs {
             .putBoolean(KEY_STREAK_UPDATED, updated)
             .apply()
     }
+
+    // clear everything except the goal
+    fun clearAllData(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_WEIGHT)
+            .remove(KEY_BASELINE)
+            .remove(KEY_EXTRA_CAL)
+            .remove(KEY_TODAY_STEPS)
+            .remove(KEY_STREAK)
+            .remove(KEY_LAST_RESET)
+            .remove(KEY_HISTORY)
+            .remove(KEY_STREAK_UPDATED)
+            .apply()
+    }
 }
 
 // viewmodel so the goal and steps stay in one place
@@ -273,6 +288,17 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         StepPrefs.setLastResetDate(appContext, LocalDate.now().toString())
     }
 
+    fun clearAllData() {
+        StepPrefs.clearAllData(appContext)
+        stepsToday = 0
+        currentWeight = null
+        extraCalories = 0
+        streak = 0
+        weeklyHistory = listOf(0, 0, 0, 0, 0, 0, 0)
+        baseline = -1
+        streakAlreadyUpdated = false
+    }
+
     // checks if the date changed and resets if needed
     private fun checkAndResetIfNewDay() {
         val today = LocalDate.now().toString()
@@ -298,6 +324,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var showWorkout by remember { mutableStateOf(false) }
     var showCalories by remember { mutableStateOf(false) }
     var showGoalDialog by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
 
     // launcher for asking the activity recognition permission
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -357,7 +384,8 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                 2 -> ProfileScreen(
                     viewModel = viewModel,
                     onSetGoal = { showGoalDialog = true },
-                    onResetDay = { viewModel.resetDay() }
+                    onResetDay = { viewModel.resetDay() },
+                    onClearData = { showClearConfirm = true }
                 )
             }
 
@@ -410,6 +438,24 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
 
             if (showGoalDialog) {
                 GoalsScreen(viewModel = viewModel, onBack = { showGoalDialog = false })
+            }
+
+            if (showClearConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showClearConfirm = false },
+                    title = { Text("Clear all data?", color = TextPrimary) },
+                    text = { Text("This will reset steps, weight, streak and history. Goal stays the same.", color = TextSecondary) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            viewModel.clearAllData()
+                            showClearConfirm = false
+                        }) { Text("Clear") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showClearConfirm = false }) { Text("Cancel") }
+                    },
+                    containerColor = DarkSurface
+                )
             }
         }
     }
@@ -522,7 +568,8 @@ fun StatsScreen(viewModel: StepViewModel) {
 fun ProfileScreen(
     viewModel: StepViewModel,
     onSetGoal: () -> Unit,
-    onResetDay: () -> Unit
+    onResetDay: () -> Unit,
+    onClearData: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -531,7 +578,7 @@ fun ProfileScreen(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Profile", fontSize = 28.sp, color = TextPrimary)
+        Text("Profile & Settings", fontSize = 28.sp, color = TextPrimary)
         Spacer(Modifier.height(32.dp))
 
         Text("Daily Goal: ${viewModel.dailyGoal} steps", color = TextPrimary, fontSize = 18.sp)
@@ -547,9 +594,23 @@ fun ProfileScreen(
         Text("Current Streak: ${viewModel.streak} days", color = TextPrimary, fontSize = 18.sp)
         Spacer(Modifier.height(32.dp))
 
-        Button(onClick = onSetGoal) { Text("Change Goal") }
+        Button(onClick = onSetGoal, modifier = Modifier.fillMaxWidth()) {
+            Text("Change Goal")
+        }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onResetDay) { Text("Reset Today") }
+
+        Button(onClick = onResetDay, modifier = Modifier.fillMaxWidth()) {
+            Text("Reset Today")
+        }
+        Spacer(Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onClearData,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary)
+        ) {
+            Text("Clear All Data")
+        }
     }
 }
 
