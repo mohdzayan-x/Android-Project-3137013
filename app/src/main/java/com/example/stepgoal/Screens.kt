@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -486,7 +487,7 @@ fun HomeScreen(viewModel: StepViewModel) {
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
         // big circular progress for today's steps
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
@@ -499,8 +500,25 @@ fun HomeScreen(viewModel: StepViewModel) {
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Today", color = TextSecondary, fontSize = 14.sp)
-                Text("$steps", fontSize = 40.sp, color = TextPrimary, fontWeight = FontWeight.Bold)
-                Text("of $goal steps", color = TextSecondary, fontSize = 14.sp)
+                Text(
+                    text = "$steps",
+                    fontSize = 40.sp,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "of $goal steps",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+                if (steps == 0) {
+                    Text(
+                        text = "Start walking!",
+                        color = CyanAccent,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
 
@@ -508,10 +526,14 @@ fun HomeScreen(viewModel: StepViewModel) {
 
         // show weight if the user has logged one
         weight?.let {
-            Text("Weight: ${String.format("%.1f", it)} kg", color = TextSecondary)
+            Text(
+                text = "Weight: ${String.format("%.1f", it)} kg",
+                color = TextSecondary,
+                fontSize = 16.sp
+            )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
 
         // small stats row
         Row(
@@ -524,21 +546,24 @@ fun HomeScreen(viewModel: StepViewModel) {
             StatItem("min", "$minutes")
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         // share today's progress
-        Button(onClick = {
-            val message = "I've walked $steps steps today! (Goal: $goal)"
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, message)
-            }
-            context.startActivity(Intent.createChooser(shareIntent, "Share via"))
-        }) {
+        Button(
+            onClick = {
+                val message = "I've walked $steps steps today! (Goal: $goal)"
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, message)
+                }
+                context.startActivity(Intent.createChooser(shareIntent, "Share via"))
+            },
+            modifier = Modifier.fillMaxWidth(0.7f)
+        ) {
             Text("Share Progress")
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         WeeklyGraph(weeklySteps)
     }
@@ -668,7 +693,7 @@ fun WeeklyGraph(steps: List<Int>) {
 @Composable
 fun StatItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontSize = 18.sp, color = TextPrimary)
+        Text(value, fontSize = 18.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
         Text(label, fontSize = 12.sp, color = TextSecondary)
     }
 }
