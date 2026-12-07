@@ -1,7 +1,11 @@
 package com.example.stepgoal
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,6 +13,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -26,9 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,6 +44,7 @@ import com.example.stepgoal.ui.theme.TextPrimary
 import com.example.stepgoal.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import java.time.LocalDate
+import java.util.Calendar
 
 // prefs helper so we don't keep writing the same key everywhere
 object StepPrefs {
@@ -52,6 +58,7 @@ object StepPrefs {
     private const val KEY_LAST_RESET = "last_reset_date"
     private const val KEY_HISTORY = "step_history"
     private const val KEY_STREAK_UPDATED = "streak_updated_today"
+    private const val KEY_REMINDER_ENABLED = "reminder_enabled"
     private const val DEFAULT_GOAL = 10_000
 
     fun getGoal(context: Context): Int =
@@ -156,6 +163,17 @@ object StepPrefs {
             .apply()
     }
 
+    fun isReminderEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_REMINDER_ENABLED, false)
+
+    fun setReminderEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_REMINDER_ENABLED, enabled)
+            .apply()
+    }
+
     // clear everything except the goal
     fun clearAllData(context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -169,6 +187,86 @@ object StepPrefs {
             .remove(KEY_HISTORY)
             .remove(KEY_STREAK_UPDATED)
             .apply()
+    }
+}
+
+// simple reminder helper
+object ReminderHelper {
+    private const val CHANNEL_ID = "step_reminder"
+    private const val NOTIFICATION_ID = 1001
+
+    fun createChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "Step Reminders",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Daily step goal reminders"
+            }
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    fun scheduleReminder(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, ReminderReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        // set for 8 PM every day
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 20)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            if (before(Calendar.getInstance())) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+
+        alarmManager.setRepeating(
+            AlarmManager.RTC_WAKEUP,
+            calendar.timeInMillis,
+            AlarmManager.INTERVAL_DAY,
+            pendingIntent
+        )
+    }
+
+    fun cancelReminder(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, ReminderReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.cancel(pendingIntent)
+    }
+
+    fun showNotification(context: Context) {
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Step Goal Reminder")
+            .setContentText("Don't forget to reach your step goal today!")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.notify(NOTIFICATION_ID, notification)
+    }
+}
+
+// dummy receiver – you'll need to register this in the Manifest
+class ReminderReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        ReminderHelper.showNotification(context)
     }
 }
 
@@ -196,12 +294,16 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     var weeklyHistory by mutableStateOf(StepPrefs.getHistory(appContext))
         private set
 
+    var reminderEnabled by mutableStateOf(StepPrefs.isReminderEnabled(appContext))
+        private set
+
     private var baseline = StepPrefs.getBaseline(appContext)
     private var streakAlreadyUpdated = StepPrefs.isStreakUpdatedToday(appContext)
 
     init {
         // check if we need a new day reset when the app starts
         checkAndResetIfNewDay()
+        ReminderHelper.createChannel(appContext)
     }
 
     fun startListening() {
@@ -257,6 +359,16 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     fun addCalories(cal: Int) {
         extraCalories += cal
         StepPrefs.setExtraCalories(appContext, extraCalories)
+    }
+
+    fun setReminder(enabled: Boolean) {
+        reminderEnabled = enabled
+        StepPrefs.setReminderEnabled(appContext, enabled)
+        if (enabled) {
+            ReminderHelper.scheduleReminder(appContext)
+        } else {
+            ReminderHelper.cancelReminder(appContext)
+        }
     }
 
     // reset everything for a new day
@@ -617,7 +729,21 @@ fun ProfileScreen(
         Text("Extra Calories: ${viewModel.extraCalories}", color = TextPrimary, fontSize = 18.sp)
         Spacer(Modifier.height(12.dp))
         Text("Current Streak: ${viewModel.streak} days", color = TextPrimary, fontSize = 18.sp)
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Daily Reminder (8 PM)", color = TextPrimary)
+            Switch(
+                checked = viewModel.reminderEnabled,
+                onCheckedChange = { viewModel.setReminder(it) }
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
 
         Button(onClick = onSetGoal, modifier = Modifier.fillMaxWidth()) {
             Text("Change Goal")
