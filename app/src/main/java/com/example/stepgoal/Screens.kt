@@ -683,8 +683,10 @@ fun HomeScreen(viewModel: StepViewModel) {
 
 @Composable
 fun StatsScreen(viewModel: StepViewModel) {
+    val context = LocalContext.current
     val weeklySteps = viewModel.weeklyHistory.dropLast(1) + viewModel.stepsToday
     val average = weeklySteps.average().toInt()
+    val total = weeklySteps.sum()
 
     Column(
         modifier = Modifier
@@ -696,8 +698,34 @@ fun StatsScreen(viewModel: StepViewModel) {
         Text("Stats", fontSize = 28.sp, color = TextPrimary)
         Spacer(Modifier.height(24.dp))
         Text("Weekly Average: $average steps", color = TextPrimary, fontSize = 18.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("Weekly Total: $total steps", color = TextSecondary, fontSize = 16.sp)
         Spacer(Modifier.height(24.dp))
         WeeklyGraph(weeklySteps)
+
+        Spacer(Modifier.height(24.dp))
+
+        Button(
+            onClick = {
+                val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                val summary = buildString {
+                    append("My weekly step summary:\n\n")
+                    weeklySteps.forEachIndexed { index, steps ->
+                        append("${days.getOrElse(index) { "?" }}: $steps steps\n")
+                    }
+                    append("\nAverage: $average steps")
+                    append("\nTotal: $total steps")
+                }
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, summary)
+                }
+                context.startActivity(Intent.createChooser(shareIntent, "Share weekly summary"))
+            },
+            modifier = Modifier.fillMaxWidth(0.8f)
+        ) {
+            Text("Share Weekly Summary")
+        }
     }
 }
 
