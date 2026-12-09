@@ -687,6 +687,7 @@ fun StatsScreen(viewModel: StepViewModel) {
     val weeklySteps = viewModel.weeklyHistory.dropLast(1) + viewModel.stepsToday
     val average = weeklySteps.average().toInt()
     val total = weeklySteps.sum()
+    val bestDay = weeklySteps.maxOrNull() ?: 0
 
     Column(
         modifier = Modifier
@@ -696,10 +697,18 @@ fun StatsScreen(viewModel: StepViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("Stats", fontSize = 28.sp, color = TextPrimary)
-        Spacer(Modifier.height(24.dp))
-        Text("Weekly Average: $average steps", color = TextPrimary, fontSize = 18.sp)
-        Spacer(Modifier.height(8.dp))
-        Text("Weekly Total: $total steps", color = TextSecondary, fontSize = 16.sp)
+        Spacer(Modifier.height(20.dp))
+
+        // stats cards row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            StatCard("Average", "$average")
+            StatCard("Total", "$total")
+            StatCard("Best Day", "$bestDay")
+        }
+
         Spacer(Modifier.height(24.dp))
         WeeklyGraph(weeklySteps)
 
@@ -715,6 +724,7 @@ fun StatsScreen(viewModel: StepViewModel) {
                     }
                     append("\nAverage: $average steps")
                     append("\nTotal: $total steps")
+                    append("\nBest day: $bestDay steps")
                 }
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -722,10 +732,23 @@ fun StatsScreen(viewModel: StepViewModel) {
                 }
                 context.startActivity(Intent.createChooser(shareIntent, "Share weekly summary"))
             },
-            modifier = Modifier.fillMaxWidth(0.8f)
+            modifier = Modifier.fillMaxWidth(0.85f)
         ) {
             Text("Share Weekly Summary")
         }
+    }
+}
+
+@Composable
+fun StatCard(label: String, value: String) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .background(DarkSurface, RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Text(value, fontSize = 20.sp, color = CyanAccent, fontWeight = FontWeight.Bold)
+        Text(label, fontSize = 12.sp, color = TextSecondary)
     }
 }
 
