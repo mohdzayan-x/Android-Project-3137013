@@ -596,56 +596,56 @@ fun HomeScreen(viewModel: StepViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground)
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
 
         // big circular progress for today's steps
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(210.dp)) {
             CircularProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxSize(),
                 color = CyanAccent,
-                strokeWidth = 14.dp,
+                strokeWidth = 12.dp,
                 trackColor = DarkSurface
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Today", color = TextSecondary, fontSize = 14.sp)
+                Text("Today", color = TextSecondary, fontSize = 13.sp)
                 Text(
                     text = "$steps",
-                    fontSize = 40.sp,
+                    fontSize = 38.sp,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "of $goal steps",
+                    text = "of $goal",
                     color = TextSecondary,
-                    fontSize = 14.sp
+                    fontSize = 13.sp
                 )
                 if (steps == 0) {
                     Text(
                         text = "Start walking!",
                         color = CyanAccent,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 4.dp)
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         // show weight if the user has logged one
         weight?.let {
             Text(
                 text = "Weight: ${String.format("%.1f", it)} kg",
                 color = TextSecondary,
-                fontSize = 16.sp
+                fontSize = 15.sp
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
 
         // small stats row
         Row(
@@ -658,7 +658,7 @@ fun HomeScreen(viewModel: StepViewModel) {
             StatItem("min", "$minutes")
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
 
         // share today's progress
         Button(
@@ -670,14 +670,15 @@ fun HomeScreen(viewModel: StepViewModel) {
                 }
                 context.startActivity(Intent.createChooser(shareIntent, "Share via"))
             },
-            modifier = Modifier.fillMaxWidth(0.7f)
+            modifier = Modifier.fillMaxWidth(0.75f)
         ) {
             Text("Share Progress")
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
 
         WeeklyGraph(weeklySteps)
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -696,8 +697,8 @@ fun StatsScreen(viewModel: StepViewModel) {
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Stats", fontSize = 28.sp, color = TextPrimary)
-        Spacer(Modifier.height(20.dp))
+        Text("Stats", fontSize = 26.sp, color = TextPrimary, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(18.dp))
 
         // stats cards row
         Row(
@@ -709,10 +710,10 @@ fun StatsScreen(viewModel: StepViewModel) {
             StatCard("Best Day", "$bestDay")
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
         WeeklyGraph(weeklySteps)
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         Button(
             onClick = {
@@ -745,10 +746,10 @@ fun StatCard(label: String, value: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .background(DarkSurface, RoundedCornerShape(12.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Text(value, fontSize = 20.sp, color = CyanAccent, fontWeight = FontWeight.Bold)
-        Text(label, fontSize = 12.sp, color = TextSecondary)
+        Text(value, fontSize = 18.sp, color = CyanAccent, fontWeight = FontWeight.Bold)
+        Text(label, fontSize = 11.sp, color = TextSecondary)
     }
 }
 
@@ -766,45 +767,45 @@ fun ProfileScreen(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Profile & Settings", fontSize = 28.sp, color = TextPrimary)
-        Spacer(Modifier.height(32.dp))
+        Text("Profile & Settings", fontSize = 26.sp, color = TextPrimary, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(28.dp))
 
-        Text("Daily Goal: ${viewModel.dailyGoal} steps", color = TextPrimary, fontSize = 18.sp)
-        Spacer(Modifier.height(12.dp))
+        Text("Daily Goal: ${viewModel.dailyGoal} steps", color = TextPrimary, fontSize = 17.sp)
+        Spacer(Modifier.height(10.dp))
 
         viewModel.currentWeight?.let {
-            Text("Weight: ${String.format("%.1f", it)} kg", color = TextPrimary, fontSize = 18.sp)
-            Spacer(Modifier.height(12.dp))
+            Text("Weight: ${String.format("%.1f", it)} kg", color = TextPrimary, fontSize = 17.sp)
+            Spacer(Modifier.height(10.dp))
         }
 
-        Text("Extra Calories: ${viewModel.extraCalories}", color = TextPrimary, fontSize = 18.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("Current Streak: ${viewModel.streak} days", color = TextPrimary, fontSize = 18.sp)
-        Spacer(Modifier.height(24.dp))
+        Text("Extra Calories: ${viewModel.extraCalories}", color = TextPrimary, fontSize = 17.sp)
+        Spacer(Modifier.height(10.dp))
+        Text("Current Streak: ${viewModel.streak} days", color = TextPrimary, fontSize = 17.sp)
+        Spacer(Modifier.height(20.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Daily Reminder (8 PM)", color = TextPrimary)
+            Text("Daily Reminder (8 PM)", color = TextPrimary, fontSize = 16.sp)
             Switch(
                 checked = viewModel.reminderEnabled,
                 onCheckedChange = { viewModel.setReminder(it) }
             )
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         Button(onClick = onSetGoal, modifier = Modifier.fillMaxWidth()) {
             Text("Change Goal")
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         Button(onClick = onResetDay, modifier = Modifier.fillMaxWidth()) {
             Text("Reset Today")
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         OutlinedButton(
             onClick = onClearData,
@@ -828,14 +829,14 @@ fun WeeklyGraph(steps: List<Int>) {
             .background(DarkSurface, RoundedCornerShape(16.dp))
             .padding(16.dp)
     ) {
-        Text("This week", color = TextPrimary, fontSize = 16.sp)
-        Spacer(Modifier.height(12.dp))
+        Text("This week", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(10.dp))
 
         // simple bar chart for the week
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(140.dp),
+                .height(130.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Bottom
         ) {
@@ -849,16 +850,16 @@ fun WeeklyGraph(steps: List<Int>) {
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(18.dp)
+                            .width(16.dp)
                             .height(barHeight)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(if (isToday) CyanAccent else CyanAccent.copy(alpha = 0.6f))
+                            .background(if (isToday) CyanAccent else CyanAccent.copy(alpha = 0.55f))
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = days.getOrElse(index) { "" },
                         color = if (isToday) TextPrimary else TextSecondary,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
                     )
                 }
@@ -870,8 +871,8 @@ fun WeeklyGraph(steps: List<Int>) {
 @Composable
 fun StatItem(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontSize = 18.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
-        Text(label, fontSize = 12.sp, color = TextSecondary)
+        Text(value, fontSize = 17.sp, color = TextPrimary, fontWeight = FontWeight.Medium)
+        Text(label, fontSize = 11.sp, color = TextSecondary)
     }
 }
 
@@ -971,7 +972,7 @@ fun GoalsScreen(viewModel: StepViewModel, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Set Daily Goal", fontSize = 28.sp, color = TextPrimary)
+        Text("Set Daily Goal", fontSize = 26.sp, color = TextPrimary, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
@@ -982,7 +983,7 @@ fun GoalsScreen(viewModel: StepViewModel, onBack: () -> Unit) {
             supportingText = error?.let { { Text(it) } }
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         Button(onClick = {
             val parsed = goalText.toIntOrNull()
@@ -997,7 +998,7 @@ fun GoalsScreen(viewModel: StepViewModel, onBack: () -> Unit) {
             }
         }) { Text("Save Goal") }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         Button(onClick = onBack) { Text("Cancel") }
     }
 }
