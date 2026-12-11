@@ -46,7 +46,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.util.Calendar
 
-// prefs helper so we don't keep writing the same key everywhere
+// simple prefs helper – keeps all the keys in one place
 object StepPrefs {
     private const val PREFS_NAME = "step_prefs"
     private const val KEY_GOAL = "daily_goal"
@@ -174,7 +174,7 @@ object StepPrefs {
             .apply()
     }
 
-    // clear everything except the goal
+    // clears most data but leaves the goal alone
     fun clearAllData(context: Context) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -190,7 +190,7 @@ object StepPrefs {
     }
 }
 
-// simple reminder helper
+// handles the daily reminder notification
 object ReminderHelper {
     private const val CHANNEL_ID = "step_reminder"
     private const val NOTIFICATION_ID = 1001
@@ -219,7 +219,7 @@ object ReminderHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // set for 8 PM every day
+        // fires at 8pm every day
         val calendar = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 20)
             set(Calendar.MINUTE, 0)
@@ -263,14 +263,14 @@ object ReminderHelper {
     }
 }
 
-// dummy receiver – you'll need to register this in the Manifest
+// receiver for the daily reminder
 class ReminderReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         ReminderHelper.showNotification(context)
     }
 }
 
-// viewmodel so the goal and steps stay in one place
+// main viewmodel – holds all the app state
 class StepViewModel(application: Application) : AndroidViewModel(application), SensorEventListener {
     private val appContext = application.applicationContext
     private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -301,13 +301,13 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     private var streakAlreadyUpdated = StepPrefs.isStreakUpdatedToday(appContext)
 
     init {
-        // check if we need a new day reset when the app starts
+        // make sure we reset if it's a new day
         checkAndResetIfNewDay()
         ReminderHelper.createChannel(appContext)
     }
 
     fun startListening() {
-        // start listening to the step sensor if the device has one
+        // start listening to the step counter if the phone has one
         stepSensor?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
         }
@@ -318,18 +318,18 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
             if (it.sensor.type == Sensor.TYPE_STEP_COUNTER) {
                 val totalSteps = it.values[0].toInt()
 
-                // set baseline the first time we get a reading today
+                // set the baseline the first time we get steps today
                 if (baseline == -1) {
                     baseline = totalSteps
                     StepPrefs.setBaseline(appContext, baseline)
                 }
 
-                // work out today's steps from the cumulative counter
+                // calculate today's steps
                 val daily = (totalSteps - baseline).coerceAtLeast(0)
                 stepsToday = daily
-                StepPrefs.setTodaySteps(appContext, daily) // save so it survives restart
+                StepPrefs.setTodaySteps(appContext, daily)
 
-                // only increase streak once per day when goal is reached
+                // only bump the streak once per day
                 if (daily >= dailyGoal && !streakAlreadyUpdated) {
                     streak += 1
                     StepPrefs.setStreak(appContext, streak)
@@ -341,11 +341,11 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-        // not needed for step counter
+        // we don't really care about accuracy changes for steps
     }
 
     fun updateGoal(newGoal: Int) {
-        // clamp so people can't put crazy numbers
+        // stop people from setting silly goals
         val clamped = newGoal.coerceIn(1_000, 50_000)
         dailyGoal = clamped
         StepPrefs.setGoal(appContext, clamped)
@@ -371,15 +371,14 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
 
-    // reset everything for a new day
+    // called when a new day starts
     fun resetDay() {
-        // shift history: drop the oldest day and add yesterday's steps
+        // shift the history and add today's steps
         val oldHistory = weeklyHistory.toMutableList()
         if (oldHistory.size >= 7) {
             oldHistory.removeAt(0)
         }
         oldHistory.add(stepsToday)
-        // make sure we always have 7 values
         while (oldHistory.size < 7) {
             oldHistory.add(0, 0)
         }
@@ -393,11 +392,10 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         extraCalories = 0
         StepPrefs.setExtraCalories(appContext, 0)
 
-        // reset the streak flag for the new day
+        // reset streak flag for the new day
         streakAlreadyUpdated = false
         StepPrefs.setStreakUpdatedToday(appContext, false)
 
-        // remember when we last reset
         StepPrefs.setLastResetDate(appContext, LocalDate.now().toString())
     }
 
@@ -412,7 +410,6 @@ class StepViewModel(application: Application) : AndroidViewModel(application), S
         streakAlreadyUpdated = false
     }
 
-    // checks if the date changed and resets if needed
     private fun checkAndResetIfNewDay() {
         val today = LocalDate.now().toString()
         val lastReset = StepPrefs.getLastResetDate(appContext)
@@ -439,14 +436,13 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
     var showGoalDialog by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
 
-    // launcher for asking the activity recognition permission
+    // ask for step permission when the screen loads
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) viewModel.startListening()
     }
 
-    // ask for permission when the screen first loads
     LaunchedEffect(Unit) {
         val hasPermission = ContextCompat.checkSelfPermission(
             context,
@@ -502,7 +498,7 @@ fun MainScreen(viewModel: StepViewModel = viewModel()) {
                 )
             }
 
-            // quick actions menu
+            // quick actions popup
             if (showMenu) {
                 AlertDialog(
                     onDismissRequest = { showMenu = false },
@@ -584,12 +580,11 @@ fun HomeScreen(viewModel: StepViewModel) {
     val extraCal = viewModel.extraCalories
     val streak = viewModel.streak
 
-    // rough estimates from steps + any extra calories logged
+    // rough estimates – not super accurate but good enough for now
     val kcal = (steps * 0.045).toInt() + extraCal
     val km = String.format("%.1f", steps * 0.0008)
     val minutes = (steps / 100).coerceAtLeast(1)
 
-    // use real history (last entry is today)
     val weeklySteps = viewModel.weeklyHistory.dropLast(1) + steps
 
     Column(
@@ -601,7 +596,7 @@ fun HomeScreen(viewModel: StepViewModel) {
     ) {
         Spacer(Modifier.height(20.dp))
 
-        // big circular progress for today's steps
+        // big progress ring
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(210.dp)) {
             CircularProgressIndicator(
                 progress = { progress },
@@ -636,7 +631,6 @@ fun HomeScreen(viewModel: StepViewModel) {
 
         Spacer(Modifier.height(12.dp))
 
-        // show weight if the user has logged one
         weight?.let {
             Text(
                 text = "Weight: ${String.format("%.1f", it)} kg",
@@ -647,7 +641,6 @@ fun HomeScreen(viewModel: StepViewModel) {
 
         Spacer(Modifier.height(18.dp))
 
-        // small stats row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -660,7 +653,6 @@ fun HomeScreen(viewModel: StepViewModel) {
 
         Spacer(Modifier.height(18.dp))
 
-        // share today's progress
         Button(
             onClick = {
                 val message = "I've walked $steps steps today! (Goal: $goal)"
@@ -700,7 +692,6 @@ fun StatsScreen(viewModel: StepViewModel) {
         Text("Stats", fontSize = 26.sp, color = TextPrimary, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(18.dp))
 
-        // stats cards row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -820,7 +811,6 @@ fun ProfileScreen(
 @Composable
 fun WeeklyGraph(steps: List<Int>) {
     val maxSteps = steps.maxOrNull()?.coerceAtLeast(1) ?: 1
-    // simple day labels – today is the last bar
     val days = listOf("M", "T", "W", "T", "F", "S", "S")
 
     Column(
@@ -832,7 +822,6 @@ fun WeeklyGraph(steps: List<Int>) {
         Text("This week", color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(10.dp))
 
-        // simple bar chart for the week
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -905,7 +894,7 @@ fun WorkoutTimer(onClose: () -> Unit) {
     var seconds by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(true) }
 
-    // simple timer that counts up while running
+    // simple count-up timer
     LaunchedEffect(running) {
         while (running) {
             delay(1000)
@@ -977,7 +966,7 @@ fun GoalsScreen(viewModel: StepViewModel, onBack: () -> Unit) {
 
         OutlinedTextField(
             value = goalText,
-            onValueChange = { goalText = it; error = null }, // clear error when they type
+            onValueChange = { goalText = it; error = null },
             label = { Text("Steps") },
             isError = error != null,
             supportingText = error?.let { { Text(it) } }
